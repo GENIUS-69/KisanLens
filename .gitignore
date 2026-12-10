@@ -42,3 +42,11 @@ test-results/
 # Temporary files
 tmp/
 temp/
+
+# KisanLens ML datasets
+ml/data/raw/
+ml/data/processed/
+ml/data/external_eval/
+
+# Generated ML training artifacts
+ml/artifacts/

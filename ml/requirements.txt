@@ -1,0 +1,19 @@
+# Data handling
+numpy
+pandas
+Pillow
+PyYAML
+
+# Machine learning
+scikit-learn
+tqdm
+timm
+matplotlib
+
+# ONNX export and inference
+onnx
+onnxscript
+onnxruntime
+
+# Testing
+pytest

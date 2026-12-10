@@ -1,0 +1,53 @@
+schema_version: 1
+project: KisanLens
+task: paddy_leaf_disease_classification
+num_classes: 6
+image_size: 224
+
+classes:
+  - id: 0
+    key: bacterial_leaf_blight
+    display_name: Bacterial Leaf Blight
+    scientific_name: "Xanthomonas oryzae pv. oryzae"
+    dataset_aliases:
+      - Bacterial Leaf Blight
+      - BLB
+
+  - id: 1
+    key: brown_spot
+    display_name: Brown Spot
+    scientific_name: "Bipolaris oryzae"
+    dataset_aliases:
+      - Brown Spot
+
+  - id: 2
+    key: leaf_blast
+    display_name: Leaf Blast
+    scientific_name: "Magnaporthe oryzae"
+    dataset_aliases:
+      - Leaf Blast
+      - Blast
+
+  - id: 3
+    key: tungro
+    display_name: Rice Tungro
+    scientific_name: "Rice tungro virus complex (RTBV and RTSV)"
+    dataset_aliases:
+      - Tungro
+      - Rice Tungro
+
+  - id: 4
+    key: sheath_blight
+    display_name: Sheath Blight
+    scientific_name: "Rhizoctonia solani"
+    dataset_aliases:
+      - Sheath Blight
+
+  - id: 5
+    key: healthy
+    display_name: Healthy
+    scientific_name: null
+    dataset_aliases:
+      - Healthy
+      - Healthy leaves
+      - Normal leaf
