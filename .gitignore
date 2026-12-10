@@ -42,3 +42,10 @@ test-results/
 # Temporary files
 tmp/
 temp/
+
+# Backend
+server/dist/
+server/coverage/
+server/.env
+server/.env.*
+!server/.env.example
