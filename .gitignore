@@ -1,0 +1,44 @@
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Build output
+dist/
+build/
+coverage/
+**/coverage/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# IDE
+.vscode/
+.idea/
+
+# Operating system
+.DS_Store
+Thumbs.db
+*.log
+
+# Testing
+playwright-report/
+test-results/
+
+# Model artifacts
+*.onnx
+*.pt
+*.pth
+*.h5
+
+# Temporary files
+tmp/
+temp/

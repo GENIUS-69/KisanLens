@@ -1,0 +1,18 @@
+
+{
+  "name": "kisanlens-edge",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Offline-first paddy disease diagnosis PWA for farmers in Odisha",
+  "workspaces": [
+    "client",
+    "server"
+  ],
+  "scripts": {
+    "dev:client": "npm run dev --workspace=client",
+    "dev:server": "npm run dev --workspace=server",
+    "test:client": "npm run test --workspace=client",
+    "test:server": "npm run test --workspace=server",
+    "test": "npm run test:client && npm run test:server"
+  }
+}
