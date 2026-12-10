@@ -1,10 +1,8 @@
 function App() {
   return (
     <main className="flex min-h-screen items-center justify-center bg-surface p-4 sm:p-6">
-      <section className="kisan-card w-full max-w-[520px] text-center">
-        <div className="mb-3 text-5xl" aria-hidden="true">
-          🌾
-        </div>
+      <section className="kisan-card w-full max-w-130 text-center">
+        <div className="mb-3 text-5xl" aria-hidden="true"></div>
 
         <p className="font-bold text-primary">KisanLens Edge</p>
 
