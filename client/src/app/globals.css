@@ -1,5 +1,4 @@
-
-@import "tailwindcss";
+@import 'tailwindcss';
 
 /* =====================================
    KISANLENS EDGE - DESIGN TOKENS
@@ -7,27 +6,27 @@
 
 @theme {
   /* Brand colors */
-  --color-primary: #15803D;
+  --color-primary: #15803d;
   --color-primary-dark: #166534;
-  --color-primary-light: #DCFCE7;
+  --color-primary-light: #dcfce7;
 
   /* Backgrounds */
-  --color-background: #FFFFFF;
-  --color-surface: #F1F5F1;
+  --color-background: #ffffff;
+  --color-surface: #f1f5f1;
 
   /* Typography colors */
-  --color-text: #0F172A;
+  --color-text: #0f172a;
   --color-muted: #475569;
 
   /* Diagnosis states */
-  --color-confidence-high: #15803D;
-  --color-confidence-low: #B45309;
-  --color-disease-alert: #B91C1C;
+  --color-confidence-high: #15803d;
+  --color-confidence-low: #b45309;
+  --color-disease-alert: #b91c1c;
   --color-offline: #475569;
 
   /* Font families */
-  --font-sans: "Inter", "Noto Sans Oriya", sans-serif;
-  --font-odia: "Noto Sans Oriya", sans-serif;
+  --font-sans: 'Inter', 'Noto Sans Oriya', sans-serif;
+  --font-odia: 'Noto Sans Oriya', sans-serif;
 
   /* Custom responsive breakpoint */
   --breakpoint-xs: 22.5rem;
@@ -78,7 +77,7 @@
     cursor: pointer;
   }
 
-  [lang="or"] {
+  [lang='or'] {
     font-family: var(--font-odia);
     line-height: 1.8;
   }
