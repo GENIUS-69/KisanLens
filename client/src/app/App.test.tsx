@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import App from './App';
@@ -43,6 +43,41 @@ describe('KisanLens Edge App', () => {
 
     expect(
       screen.getByText('KisanLens Edge is successfully initialized.'),
+    ).toBeInTheDocument();
+  });
+
+
+  it('switches from Odia to English when clicked', () => {
+    render(<App />);
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Switch language to English' }),
+    );
+
+    expect(
+      screen.getByRole('heading', { name: 'Hello, farmers!' }),
+    ).toBeInTheDocument();
+
+    expect(
+      screen.getByRole('button', { name: 'Switch language to ଓଡ଼ିଆ' }),
+    ).toBeInTheDocument();
+  });
+
+  it('switches from English back to Odia when clicked again', () => {
+    render(<App />);
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Switch language to English' }),
+    );
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Switch language to ଓଡ଼ିଆ' }),
+    );
+
+    expect(
+      screen.getByRole('heading', {
+        name: 'ନମସ୍କାର, କୃଷକ ଭାଇ ଓ ଭଉଣୀ',
+      }),
     ).toBeInTheDocument();
   });
 
