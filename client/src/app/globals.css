@@ -1,131 +1,121 @@
-:root {
-  font-family: 'Inter', 'Noto Sans Oriya', sans-serif;
 
-  color: #0f172a;
-  background: #ffffff;
+@import "tailwindcss";
 
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+/* =====================================
+   KISANLENS EDGE - DESIGN TOKENS
+===================================== */
 
-  font-optical-sizing: auto;
+@theme {
+  /* Brand colors */
+  --color-primary: #15803D;
+  --color-primary-dark: #166534;
+  --color-primary-light: #DCFCE7;
+
+  /* Backgrounds */
+  --color-background: #FFFFFF;
+  --color-surface: #F1F5F1;
+
+  /* Typography colors */
+  --color-text: #0F172A;
+  --color-muted: #475569;
+
+  /* Diagnosis states */
+  --color-confidence-high: #15803D;
+  --color-confidence-low: #B45309;
+  --color-disease-alert: #B91C1C;
+  --color-offline: #475569;
+
+  /* Font families */
+  --font-sans: "Inter", "Noto Sans Oriya", sans-serif;
+  --font-odia: "Noto Sans Oriya", sans-serif;
+
+  /* Custom responsive breakpoint */
+  --breakpoint-xs: 22.5rem;
 }
 
-* {
-  box-sizing: border-box;
-}
+/* =====================================
+   GLOBAL BASE STYLES
+===================================== */
 
-html {
-  min-width: 360px;
-  min-height: 100%;
-}
+@layer base {
+  :root {
+    font-family: var(--font-sans);
+    color: var(--color-text);
+    background: var(--color-background);
 
-body {
-  min-width: 360px;
-  min-height: 100vh;
-  margin: 0;
-}
-
-button,
-input,
-textarea,
-select {
-  font: inherit;
-}
-
-button {
-  min-height: 48px;
-  cursor: pointer;
-}
-
-.app-container {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-
-  min-height: 100vh;
-  padding: 24px;
-
-  background: #f1f5f1;
-}
-
-.welcome-card {
-  width: 100%;
-  max-width: 520px;
-
-  padding: 40px 28px;
-
-  text-align: center;
-
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
-}
-
-.brand-icon {
-  margin-bottom: 12px;
-  font-size: 48px;
-}
-
-.brand-name {
-  color: #15803d;
-  font-size: 16px;
-  font-weight: 700;
-}
-
-.welcome-card h1 {
-  margin-top: 24px;
-
-  color: #0f172a;
-  font-size: 25px;
-  line-height: 1.7;
-}
-
-.welcome-description {
-  color: #475569;
-  font-size: 18px;
-  line-height: 1.8;
-}
-
-.status-indicator {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-
-  margin-top: 24px;
-  padding: 12px 18px;
-
-  color: #15803d;
-  background: #f0fdf4;
-  border-radius: 8px;
-}
-
-.status-dot {
-  width: 10px;
-  height: 10px;
-
-  background: #15803d;
-  border-radius: 50%;
-}
-
-.setup-message {
-  margin-top: 24px;
-
-  color: #475569;
-  font-size: 14px;
-}
-
-@media (max-width: 480px) {
-  .app-container {
-    padding: 16px;
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
-  .welcome-card {
-    padding: 32px 20px;
+  * {
+    box-sizing: border-box;
   }
 
-  .welcome-card h1 {
-    font-size: 22px;
+  html {
+    min-width: 360px;
+    min-height: 100%;
+  }
+
+  body {
+    min-width: 360px;
+    min-height: 100vh;
+    margin: 0;
+    font-size: 16px;
+    line-height: 1.6;
+  }
+
+  button,
+  input,
+  textarea,
+  select {
+    font: inherit;
+  }
+
+  button {
+    min-height: 48px;
+    cursor: pointer;
+  }
+
+  [lang="or"] {
+    font-family: var(--font-odia);
+    line-height: 1.8;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-primary);
+    outline-offset: 3px;
+  }
+}
+
+/* =====================================
+   REUSABLE DESIGN UTILITIES
+===================================== */
+
+@layer components {
+  .kisan-card {
+    @apply rounded-xl border border-slate-200 bg-white p-6;
+  }
+
+  .kisan-button-primary {
+    @apply inline-flex min-h-12 items-center justify-center
+      rounded-lg bg-primary px-6 py-3
+      text-base font-semibold text-white
+      transition-colors hover:bg-primary-dark
+      focus-visible:outline-2 focus-visible:outline-offset-2
+      focus-visible:outline-primary;
+  }
+
+  .kisan-button-secondary {
+    @apply inline-flex min-h-12 items-center justify-center
+      rounded-lg border border-primary px-6 py-3
+      text-base font-semibold text-primary
+      transition-colors hover:bg-primary-light;
+  }
+
+  .kisan-status {
+    @apply inline-flex items-center gap-2
+      rounded-lg px-4 py-3 text-base font-medium;
   }
 }
