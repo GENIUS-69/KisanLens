@@ -1,0 +1,59 @@
+name: KisanLens Edge CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kisanlens-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Lint, typecheck, build and test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check formatting
+        run: npm run format:check
+
+      - name: Run ESLint
+        run: npm run lint
+
+      - name: Typecheck frontend
+        run: npm run typecheck --workspace=client
+
+      - name: Typecheck backend
+        run: npm run typecheck --workspace=server
+
+      - name: Build frontend
+        run: npm run build --workspace=client
+
+      - name: Build backend
+        run: npm run build --workspace=server
+
+      - name: Test frontend
+        run: npm run test --workspace=client
+
+      - name: Test backend
+        run: npm run test --workspace=server
