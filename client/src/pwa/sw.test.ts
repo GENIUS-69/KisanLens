@@ -81,9 +81,11 @@ describe('KisanLens service worker', () => {
 
     await installPromise;
 
-    expect(harness.caches.open).toHaveBeenCalledWith('kisanlens-v1-app');
+    expect(harness.caches.open).toHaveBeenCalledWith('kisanlens-v2-app');
     expect(harness.addAllCalls[0]).toContain('/');
     expect(harness.addAllCalls[0]).toContain('/manifest.webmanifest');
+    expect(harness.addAllCalls[0]).toContain('/ort/ort-wasm-simd-threaded.mjs');
+    expect(harness.addAllCalls[0]).toContain('/ort/ort-wasm-simd-threaded.wasm');
     expect(harness.self.skipWaiting).toHaveBeenCalled();
   });
 
@@ -91,6 +93,7 @@ describe('KisanLens service worker', () => {
     const harness = createHarness();
     harness.cacheStores.set('kisanlens-old-app', new Map());
     harness.cacheStores.set('kisanlens-v1-app', new Map());
+    harness.cacheStores.set('kisanlens-v2-app', new Map());
     harness.cacheStores.set('kisanlens-v1-model', new Map());
 
     let activatePromise: Promise<void> | undefined;
@@ -104,7 +107,8 @@ describe('KisanLens service worker', () => {
     await activatePromise;
 
     expect(harness.cacheStores.has('kisanlens-old-app')).toBe(false);
-    expect(harness.cacheStores.has('kisanlens-v1-app')).toBe(true);
+    expect(harness.cacheStores.has('kisanlens-v1-app')).toBe(false);
+    expect(harness.cacheStores.has('kisanlens-v2-app')).toBe(true);
     expect(harness.cacheStores.has('kisanlens-v1-model')).toBe(true);
     expect(harness.self.clients.claim).toHaveBeenCalled();
   });
@@ -114,7 +118,7 @@ describe('KisanLens service worker', () => {
     const cachedShell = { cached: true };
 
     harness.cacheStores.set(
-      'kisanlens-v1-app',
+      'kisanlens-v2-app',
       new Map([['/', cachedShell]]),
     );
     harness.networkFetch.mockRejectedValue(new Error('Offline'));

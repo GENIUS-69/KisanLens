@@ -1,15 +1,22 @@
-const CACHE_VERSION = 'kisanlens-v1';
+const CACHE_VERSION = 'kisanlens-v2';
 const APP_CACHE = `${CACHE_VERSION}-app`;
-const MODEL_CACHE = `${CACHE_VERSION}-model`;
+// Keep the model cache independent from app-shell updates.
+const MODEL_CACHE = 'kisanlens-v1-model';
 
 // Copy the ONNX model to this public URL when preparing a deployment.
 const MODEL_URL = '/models/model.onnx';
+
+const RUNTIME_ASSETS = [
+  '/ort/ort-wasm-simd-threaded.mjs',
+  '/ort/ort-wasm-simd-threaded.wasm',
+];
 
 const APP_SHELL = [
   '/',
   '/manifest.webmanifest',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
+  ...RUNTIME_ASSETS,
 ];
 
 self.addEventListener('install', (event) => {
@@ -79,6 +86,7 @@ self.addEventListener('fetch', (event) => {
   if (
     url.pathname.startsWith('/assets/') ||
     url.pathname.startsWith('/icons/') ||
+    url.pathname.startsWith('/ort/') ||
     url.pathname === '/manifest.webmanifest'
   ) {
     event.respondWith(
