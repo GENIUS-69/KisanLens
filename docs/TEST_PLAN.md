@@ -1,57 +1,143 @@
 # Test Plan
 
-## Tooling
-- **Frontend:** Vitest + React Testing Library + fake-indexeddb
-- **Backend:** Jest + ts-jest + Supertest + mongodb-memory-server
-- **Model:** evaluation script on a fixed held-out image set
-- **CI:** GitHub Actions on every push/PR; merge to `main` blocked on a red suite
+## Test strategy
 
-## On-Device Diagnosis
-- With the network disabled, a photo produces a diagnosis
-- High-confidence result shows disease name, confidence, and Odia advisory
-- Result below the threshold shows the low-confidence state, not a forced answer
-- Model load failure shows a clear error with retry
-- Inference runs off the main thread (UI stays responsive)
+Keep software correctness, offline functionality and model quality as separate evidence categories:
 
-## Advisory Content
-- Every disease class has both Odia and English advisory entries
-- No disease class is missing content (test fails if a class lacks an entry)
-- Language toggle switches all visible text
+1. **Automated software tests:** unit/component tests for client and ML code.
+2. **Manual browser verification:** install/load and offline reload/inference checks.
+3. **Model evaluation:** fixed validation/test datasets and, separately, an independent field-image set.
+4. **Device/performance validation:** real Android devices and constrained network conditions.
 
-## PWA / Offline
-- App shell and model load from cache with no network
-- Offline/online indicator reflects connectivity changes
-- App is installable (manifest valid)
+Passing software tests does not establish field diagnostic accuracy.
 
-## Local Storage
-- Saved observation persists after reload
-- History lists observations in order with correct sync status
-- Deleting local data requires confirmation
+## Current automated coverage
 
-## Sync
-- Observations made offline sync after reconnecting
-- Two devices editing offline merge without data loss
-- Replaying the same sync payload creates no duplicates
-- Failed sync retries with backoff and does not block the UI
-- EXIF data is stripped from uploaded images
+Most recently verified:
 
-## Officer Side
-- Officer can log in; invalid credentials show an error
-- Unauthenticated requests to officer routes are rejected
-- Aggregation by block/district, disease, and date matches fixture data
-- An officer cannot access data outside their permitted region (if region scoping is enabled)
+| Suite/check | Result |
+|---|---:|
+| Service worker tests | 6 passed |
+| Image preprocessing tests | 6 passed |
+| Inference service tests | 12 passed |
+| Online-status hook tests | 3 passed |
+| App tests | 8 passed |
+| **Client total** | **35 passed** |
+| ML tests | **19 passed** |
+| TypeScript typecheck | Passed |
+| Vite production build | Passed |
 
-## Model Quality Gate
-- Accuracy on the held-out set meets the threshold in `ml/eval/`
-- Field-style subset accuracy is reported separately
-- CI fails if either drops below the threshold
+Commands from the repository root:
 
-## Privacy
-- Reports contain a random device id and block/district only: no names, phone numbers, or precise GPS
+```bash
+npm --prefix client run test -- --run
+npm --prefix client run typecheck
+npm --prefix client run build
+```
 
-## Responsive / Device
-Test at 360px, 768px, 1440px, and on a low-end Android device.
+ML tests in Git Bash on Windows:
 
-## CI Gate
-- All suites and the model quality gate must pass before merging to `main`
-- No test calls a live external service
+```bash
+source ml/.venv/Scripts/activate
+python -m pytest ml/tests -q
+```
+
+## Browser inference checks
+
+- Select a valid image and confirm the preview appears.
+- Reject non-image files with a localized error.
+- Confirm the analyze action enters a loading state and prevents duplicate clicks.
+- Confirm preprocessing produces the expected tensor length: `3 × 224 × 224`.
+- Confirm the model loads from `/models/model.onnx`.
+- Confirm runtime files load from `/ort/`.
+- Confirm the result class matches the model output class order.
+- Confirm model confidence score is displayed with the preliminary-screening disclaimer.
+- Confirm model load, decode and inference failures show a useful error.
+- Confirm the app remains responsive during inference; repeat after implementing a Web Worker.
+
+## PWA and offline checks
+
+- Install/load the app while online.
+- Allow the app shell, WASM runtime and model to be cached.
+- Switch the browser to offline mode.
+- Reload the page while offline.
+- Select an image and run inference.
+- Confirm there are no required network requests on the diagnosis path.
+- Confirm online/offline status changes are reflected.
+- Verify service-worker cache version updates do not accidentally delete the independent model cache.
+
+A successful inference in an already-open tab is not sufficient; the fresh offline reload is required.
+
+## Preprocessing parity
+
+The browser uses Canvas resizing while the training pipeline uses Python/PIL transforms. Compare both paths on a fixed set of source images:
+
+- Compare resized dimensions and crop coordinates.
+- Compare RGB pixel values after resize/crop.
+- Compare normalized tensors.
+- Report maximum absolute error and mean absolute error.
+- Define an acceptable tolerance based on measured behaviour.
+- Check whether interpolation differences materially affect model logits and predictions.
+
+Do not claim exact preprocessing parity until this test passes.
+
+## Model quality gate
+
+- Preserve a fixed, reproducible validation/test split.
+- Prevent image or near-duplicate leakage across splits.
+- Report accuracy, macro-F1, per-class precision/recall/F1 and confusion matrix.
+- Report field-style performance separately from clean/curated images.
+- Build an independent field-collected evaluation set before making field-accuracy claims.
+- Evaluate confidence calibration and class-wise failure patterns.
+- Select an abstention threshold using validation data, then assess it on held-out data.
+- Keep dataset provenance and licence records with the model release.
+- Compare quantized and FP32 models for size, latency and metric changes.
+
+## Safety and UI checks
+
+- Every result includes the preliminary-screening disclaimer.
+- UI labels say “model confidence score,” not a calibrated disease probability.
+- No unreviewed pesticide or treatment advice is displayed.
+- Odia and English labels, errors and status text are checked.
+- Keyboard access, focus visibility, screen-reader announcements, contrast and touch targets are checked.
+
+## Future local storage and sync checks
+
+When implemented:
+- Saved observations survive reload and offline restart.
+- History shows correct timestamps and status.
+- Deletion requires confirmation and actually removes local data.
+- Sync resumes after reconnecting.
+- Replaying the same payload creates no duplicate records.
+- Concurrent/offline edits do not silently lose data.
+- EXIF is stripped before image upload.
+- Retry/backoff does not block local diagnosis.
+- Consent, retention and deletion requirements are enforced.
+
+## Future officer workflow checks
+
+When implemented:
+- Invalid credentials are rejected.
+- Unauthenticated requests to protected routes are rejected.
+- Officers cannot access data outside their authorized region.
+- Aggregations match deterministic fixtures.
+- API input is validated and privacy constraints are enforced.
+
+## Device and performance matrix
+
+Test at minimum:
+- 360 px wide phone viewport.
+- Tablet-sized viewport.
+- Desktop viewport.
+- Low-end Android device with limited memory/CPU.
+- Slow network for initial cache population.
+- Airplane mode after cache population.
+
+Record model download size, cold model-load time, warm inference latency, memory behaviour and any browser-specific failures.
+
+## CI expectations
+
+- Run all available automated suites on pushes and pull requests.
+- Do not rely on live external services in unit tests.
+- Verify the actual CI workflow before describing it as active.
+- Keep field evaluation and device testing as explicit release gates; they are not replaced by unit tests.

@@ -1,371 +1,121 @@
 # KisanLens Edge
 
-**An offline-first, AI-powered paddy disease diagnosis platform for farmers in Odisha.**
+KisanLens Edge is an offline-first progressive web app prototype for preliminary screening of common paddy-leaf diseases. It runs a six-class ONNX image classifier in the browser using ONNX Runtime Web and locally cached WebAssembly assets. The interface supports Odia and English.
 
-KisanLens Edge is designed to help farmers identify common paddy diseases using a photograph of a rice leaf. The long-term goal is to perform diagnosis directly on the farmer's device, provide curated agricultural guidance in Odia and English, and synchronize anonymized observations when internet connectivity becomes available.
+> **Prototype and safety status:** KisanLens is a screening aid, not a confirmed diagnostic system. Its current model has been evaluated on the available validation/test data, but it has not yet been independently validated on field-collected images. A model confidence score is not a calibrated probability that a disease is present. Farmers should consult an agricultural expert before taking treatment decisions.
 
-The project prioritizes offline usability, accessibility, privacy, and reliable agricultural information.
+## Current implementation
 
----
+- Installable PWA shell with manifest, icons and service worker.
+- Odia-first interface with an English toggle.
+- Online/offline connection indicator.
+- Paddy-leaf image upload and preview.
+- Browser-side image preprocessing and ONNX inference using the WASM execution provider.
+- Six output classes: Bacterial Leaf Blight, Brown Spot, Leaf Blast, Rice Tungro, Sheath Blight and Healthy.
+- Result name, model confidence score and preliminary-screening disclaimer.
+- Separate service-worker caches for the app shell/runtime and the ONNX model.
+- App shell, runtime assets and model verified to work after reloading the app while offline.
 
-## 1. Problem Statement
+The current inference path runs in the browser's main thread. It does **not** yet use a Web Worker, WebGPU, a low-confidence abstention threshold, or calibrated confidence.
 
-Farmers in rural Odisha frequently experience unreliable internet connectivity. Many agricultural advisory applications depend on cloud services and do not adequately support local-language users.
+## Disease classes
 
-KisanLens Edge aims to address these challenges through:
+The model output order is fixed:
 
-- On-device paddy disease diagnosis.
-- Odia-first agricultural guidance.
-- Offline access to essential functionality.
-- Local storage of farmer observations.
-- Synchronization when connectivity returns.
-- Regional disease monitoring for agriculture officers.
+| Index | Class ID | Display name |
+|---:|---|---|
+| 0 | `bacterial_leaf_blight` | Bacterial Leaf Blight |
+| 1 | `brown_spot` | Brown Spot |
+| 2 | `leaf_blast` | Leaf Blast |
+| 3 | `tungro` | Rice Tungro |
+| 4 | `sheath_blight` | Sheath Blight |
+| 5 | `healthy` | Healthy |
 
-## 2. Project Objectives
+Keep this order synchronized across the training configuration, ONNX export, client inference code and any future advisory data.
 
-1. Identify common paddy diseases from leaf photographs.
-2. Provide confidence-based predictions rather than forcing uncertain diagnoses.
-3. Display curated, expert-reviewed agricultural guidance in Odia and English.
-4. Support offline diagnosis and observation history.
-5. Synchronize anonymized observations when online.
-6. Provide agriculture officers with regional disease insights.
+## Technology
 
-## 3. Technology Stack
+- **Client:** React, TypeScript, Vite, Tailwind CSS
+- **Inference:** `onnxruntime-web` 1.31.1, WASM execution provider
+- **Model:** MobileNetV3-Small, exported to FP32 ONNX
+- **Input:** RGB, 224 × 224, NCHW, ImageNet mean/std normalization
+- **PWA:** Web App Manifest and service worker
 
-| Layer                          | Technology                           |
-| ------------------------------ | ------------------------------------ |
-| Frontend                       | React, TypeScript                    |
-| Build Tool                     | Vite                                 |
-| Styling                        | Tailwind CSS v4                      |
-| Backend                        | Node.js, Express 5, TypeScript       |
-| Validation                     | Zod                                  |
-| Security                       | Helmet, CORS                         |
-| Logging                        | Pino HTTP                            |
-| Frontend Testing               | Vitest, React Testing Library, jsdom |
-| Backend Testing                | Vitest, Supertest                    |
-| Code Quality                   | ESLint 9, Prettier                   |
-| CI                             | GitHub Actions                       |
-| Planned On-device ML           | ONNX Runtime Web                     |
-| Planned Local Storage          | IndexedDB, Dexie                     |
-| Planned Synchronization        | Yjs                                  |
-| Planned Database               | MongoDB                              |
-| Planned Officer Authentication | JWT                                  |
+Backend APIs, farmer observation history, background sync, officer authentication/dashboard and curated disease advisory content are planned work; do not treat them as implemented features.
 
-Technologies marked as planned are not yet implemented.
+## Model and runtime assets
 
-## 4. Current Development Status
+- Training/export artifact: `ml/artifacts/mobilenetv3_small_colab/model.onnx`
+- Browser model: `client/public/models/model.onnx`
+- Browser model URL: `/models/model.onnx`
+- Model SHA-256: `e7a586d0c2b24e389a8dca957d667dd9d19321f2894ab73048a2eb7d33b78c8e`
+- Local ONNX Runtime assets: `client/public/ort/`
+- Runtime URL prefix: `/ort/`
 
-### Implemented
+The FP32 model is approximately 5.82 MiB (about 5.9 MB in the public directory). The WASM runtime asset is approximately 14.85 MB. Together, these public assets add roughly 20.9 MB before transfer compression. The WASM asset is gzip-compressible, but first-use download and storage costs should be considered on limited data plans.
 
-- [x] Monorepo initialized with client, server, and ML directories.
-- [x] React + TypeScript + Vite frontend.
-- [x] Tailwind CSS v4 configuration.
-- [x] ESLint and Prettier.
-- [x] Frontend Vitest and React Testing Library.
-- [x] Express + TypeScript backend.
-- [x] Environment variable validation using Zod.
-- [x] Helmet security middleware.
-- [x] CORS configuration.
-- [x] Centralized error handling.
-- [x] API health endpoint.
-- [x] Backend Supertest integration tests.
-- [x] GitHub Actions CI workflow.
-- [x] Git and environment-file configuration.
+## Getting started
 
-### In Progress / Planned
-
-- [ ] Dataset selection and licence verification.
-- [ ] Paddy disease classification model.
-- [ ] Model evaluation on field-style photographs.
-- [ ] ONNX export and quantization.
-- [ ] Installable Progressive Web App.
-- [ ] Service worker and offline caching.
-- [ ] Camera-based disease diagnosis.
-- [ ] IndexedDB observation storage.
-- [ ] Diagnosis history.
-- [ ] Background synchronization.
-- [ ] Officer authentication and dashboard.
-- [ ] Regional disease heatmap.
-- [ ] Production deployment.
-
-**Important:** The current application is a development foundation. End-to-end disease diagnosis and offline PWA functionality are not yet available.
-
-## 5. Repository Structure
-
-```text
-KisanLens/
-│
-├── client/
-│   ├── public/
-│   └── src/
-│       ├── app/
-│       │   ├── App.tsx
-│       │   ├── App.test.tsx
-│       │   └── globals.css
-│       ├── test/
-│       └── main.tsx
-│
-├── server/
-│   ├── src/
-│   │   ├── config/
-│   │   │   └── env.ts
-│   │   ├── middleware/
-│   │   │   └── error-handler.ts
-│   │   ├── routes/
-│   │   │   └── health.routes.ts
-│   │   ├── app.ts
-│   │   └── server.ts
-│   ├── tests/
-│   │   └── app.test.ts
-│   ├── .env.example
-│   └── vitest.config.ts
-│
-├── ml/
-│   ├── training/
-│   ├── eval/
-│   └── export/
-│
-├── docs/
-│   ├── PRD.md
-│   ├── ARCHITECTURE.md
-│   ├── DESIGN.md
-│   ├── RULES.md
-│   ├── TASKS.md
-│   └── TEST_PLAN.md
-│
-├── .github/
-│   └── workflows/
-│       └── ci.yml
-│
-├── eslint.config.mjs
-├── .prettierrc.json
-├── .gitignore
-├── package.json
-├── package-lock.json
-└── README.md
-```
-
-## 6. Prerequisites
-
-Install the following before running the project:
-
-- Node.js 22 or a compatible supported version.
-- npm.
-- Git.
-
-## 7. Getting Started
-
-### Step 1: Clone the repository
+Run commands from the repository root.
 
 ```bash
-git clone <repository-url>
-cd KisanLens
+npm --prefix client install
+npm --prefix client run dev
 ```
 
-### Step 2: Install dependencies
-
-Run from the project root:
+Open the local URL printed by Vite. For a production build and local preview:
 
 ```bash
-npm install
+npm --prefix client run typecheck
+npm --prefix client run test -- --run
+npm --prefix client run build
+npm --prefix client run preview
 ```
 
-### Step 3: Configure backend environment
-
-Create the local environment file:
+The ML test suite uses the repository's Python virtual environment. In Git Bash on Windows:
 
 ```bash
-cp server/.env.example server/.env
+source ml/.venv/Scripts/activate
+python -m pytest ml/tests -q
 ```
 
-Default backend configuration:
+If the virtual environment has not been created on your machine, follow the dependency/setup instructions in the `ml/` directory rather than assuming an environment already exists.
 
-```env
-NODE_ENV=development
-PORT=5000
-CLIENT_ORIGIN=http://localhost:5173
-```
+## Verification status
 
-The server currently does not require a MongoDB connection to run its health endpoint.
+Most recently verified:
 
-### Step 4: Start the backend
+| Verification | Result |
+|---|---:|
+| Client automated tests | 35 passed |
+| ML automated tests | 19 passed |
+| TypeScript typecheck | Passed |
+| Vite production build | Passed |
+| Online browser inference | Manually verified |
+| Offline inference after page reload | Manually verified |
 
-Open a terminal at the project root:
+The same sample produced `Leaf Blast` with a displayed model score of 98.1% in both online and offline runs. This is a functional smoke test, **not** evidence of 98.1% field diagnostic accuracy.
 
-```bash
-npm run dev:server
-```
+## Known limitations and next work
 
-Backend URL:
+1. Collect an independent, representative field-image test set and report per-class metrics separately.
+2. Verify numerical preprocessing parity against the Python/PIL training pipeline; browser Canvas interpolation may differ.
+3. Add a validated low-confidence/abstention policy. Do not invent a threshold from the current softmax score.
+4. Move inference off the main thread (for example, into a Web Worker) and measure responsiveness on low-end Android devices.
+5. Add expert-reviewed Odia/English disease advisories.
+6. Add local observation persistence/history, then design and implement secure, idempotent synchronization.
+7. Build officer authentication and regional reporting only after privacy, access-control and data-governance requirements are defined.
+8. Verify dataset licensing and document provenance before distribution.
 
-```text
-http://localhost:5000
-```
+## Project documentation
 
-Health endpoint:
+- [Product Requirements](./PRD.md)
+- [Architecture](./ARCHITECTURE.md)
+- [Design System](./DESIGN.md)
+- [Development Rules](./RULES.md)
+- [Task Roadmap](./TASKS.md)
+- [Test Plan](./TEST_PLAN.md)
 
-```text
-http://localhost:5000/api/v1/health
-```
+## Project status
 
-### Step 5: Start the frontend
-
-Open another terminal at the project root:
-
-```bash
-npm run dev:client
-```
-
-Frontend URL:
-
-```text
-http://localhost:5173
-```
-
-## 8. Available Commands
-
-Run all commands from the repository root.
-
-### Development
-
-| Command              | Description                       |
-| -------------------- | --------------------------------- |
-| `npm run dev:client` | Start frontend development server |
-| `npm run dev:server` | Start backend development server  |
-
-### Testing
-
-| Command               | Description                    |
-| --------------------- | ------------------------------ |
-| `npm test`            | Run frontend and backend tests |
-| `npm run test:client` | Run frontend tests             |
-| `npm run test:server` | Run backend tests              |
-
-### Code Quality
-
-| Command                | Description                             |
-| ---------------------- | --------------------------------------- |
-| `npm run lint`         | Run ESLint                              |
-| `npm run lint:fix`     | Automatically fix supported lint issues |
-| `npm run format`       | Format project files                    |
-| `npm run format:check` | Verify formatting                       |
-
-### TypeScript Validation
-
-```bash
-npm run typecheck --workspace=client
-npm run typecheck --workspace=server
-```
-
-### Production Builds
-
-```bash
-npm run build --workspace=client
-npm run build --workspace=server
-```
-
-## 9. Continuous Integration
-
-GitHub Actions is configured in:
-
-```text
-.github/workflows/ci.yml
-```
-
-The workflow runs on:
-
-- Pushes to `main`.
-- Pull requests targeting `main`.
-- Manual workflow dispatch.
-
-The CI pipeline performs:
-
-1. Dependency installation using `npm ci`.
-2. Prettier formatting verification.
-3. ESLint validation.
-4. Frontend TypeScript validation.
-5. Backend TypeScript validation.
-6. Frontend production build.
-7. Backend production build.
-8. Frontend tests.
-9. Backend tests.
-
-## 10. Architecture and Development Principles
-
-### Offline-First Design
-
-The final diagnosis workflow must not depend on an internet connection. The model and required advisory content will be available locally.
-
-### On-Device Machine Learning
-
-The planned ML pipeline will train and evaluate a lightweight paddy disease classifier and export it to ONNX format for browser-based inference.
-
-### Confidence-Based Diagnosis
-
-Every prediction must include a confidence score. Low-confidence predictions must direct the farmer to consult an agriculture officer rather than present an uncertain result as a confirmed diagnosis.
-
-### Curated Agricultural Guidance
-
-Disease-specific guidance will be maintained as reviewed Odia and English content. Runtime LLM-generated agricultural advice is outside the project scope.
-
-### Privacy
-
-- Farmers should be able to use the application without creating an account.
-- Observations should use anonymous device identifiers.
-- Precise GPS coordinates and unnecessary personal information must not be collected.
-- Image metadata must be removed before uploads.
-
-## 11. Project Documentation
-
-| Document                             | Purpose                                     |
-| ------------------------------------ | ------------------------------------------- |
-| [PRD](docs/PRD.md)                   | Product requirements and objectives         |
-| [Architecture](docs/ARCHITECTURE.md) | System architecture and technical decisions |
-| [Design](docs/DESIGN.md)             | UI design system and UX requirements        |
-| [Development Rules](docs/RULES.md)   | Coding, privacy, and development standards  |
-| [Tasks](docs/TASKS.md)               | Development roadmap and task tracking       |
-| [Test Plan](docs/TEST_PLAN.md)       | Functional and quality verification         |
-
-## 12. Model Evaluation and Accuracy
-
-The project will report model performance using a fixed held-out evaluation dataset.
-
-Evaluation should include:
-
-- Overall classification accuracy.
-- Per-class precision, recall, and F1-score.
-- Confusion matrix.
-- Separate evaluation on field-style photographs.
-- Model size after ONNX quantization.
-- Inference time on representative Android devices.
-
-The target model size is under 15 MB.
-
-**No model accuracy is claimed at this stage.** Results will be added only after actual model training and evaluation.
-
-## 13. Development Roadmap
-
-| Phase   | Description                                  | Status                   |
-| ------- | -------------------------------------------- | ------------------------ |
-| Phase 1 | Project setup and development infrastructure | Essential setup complete |
-| Phase 2 | ML model development and evaluation          | Pending                  |
-| Phase 3 | PWA shell and offline support                | Pending                  |
-| Phase 4 | On-device disease diagnosis                  | Pending                  |
-| Phase 5 | Local storage and diagnosis history          | Pending                  |
-| Phase 6 | Offline synchronization                      | Pending                  |
-| Phase 7 | Agriculture officer dashboard                | Pending                  |
-| Phase 8 | Testing and hardening                        | Pending                  |
-| Phase 9 | Deployment                                   | Pending                  |
-
-## 14. Contribution Guidelines
-
-- Follow the development standards in `docs/RULES.md`.
-- Keep commits focused and descriptive.
-- Write tests for new features and API routes.
-- Run linting, formatting, typechecks, builds, and tests before committing.
-- Never commit secrets, credentials, or local environment files.
-- Verify dataset licences before using or distributing training data.
-
----
-
-**KisanLens Edge — Making paddy disease diagnosis more accessible, reliable, and usable offline for farmers in Odisha.**
+The PWA shell and first browser-based offline inference milestone are implemented and committed. KisanLens is still a prototype: field validation, calibrated uncertainty handling, advisory review, persistence, sync, officer workflows, deployment and release hardening remain outstanding. See [TASKS.md](./TASKS.md) for the tracked roadmap.

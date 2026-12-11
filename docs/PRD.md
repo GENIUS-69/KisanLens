@@ -1,59 +1,105 @@
 # Product Requirements Document
 
 ## Product
-KisanLens Edge
+
+**KisanLens Edge** — an offline-first PWA prototype for preliminary screening of common paddy-leaf diseases.
 
 ## Problem
-Farmers in rural Odisha often have weak or no connectivity, and most agri-advisory apps are cloud-only and English or Hindi first. A farmer who spots a disease on a paddy leaf cannot get a timely answer in their own language. By the time a signal returns, the damage is done. Agriculture officers also lack early visibility into where diseases are spreading.
 
-## Target Users
-1. **Farmers** (primary): smallholder paddy farmers with a basic Android phone and unreliable internet.
-2. **Agriculture officers** (secondary): district/block officers who need a regional view of disease reports.
+Farmers in rural Odisha may have weak or no connectivity, while many agricultural advisory tools depend on cloud access and do not prioritize Odia. A farmer who notices possible disease symptoms needs accessible, timely information in the field.
 
-## Goal
-Build an offline-first PWA that diagnoses common paddy diseases from a leaf photo entirely on the device, shows verified advisory in Odia, and syncs anonymised reports to the cloud when a connection is available, so officers get an early-warning heatmap.
+## Target users
 
-## Core Features
-1. On-device disease detection (no network needed)
-2. Curated, verified Odia advisory content (no free-form LLM generation)
-3. Offline-first local storage of observations
-4. Automatic background sync with conflict-free merging (CRDT)
-5. Confidence display with a "low confidence, consult an officer" fallback
-6. Officer dashboard: regional disease heatmap and report list
-7. Authentication for officers (farmers can use the app without an account)
+1. **Farmers (primary):** paddy farmers using Android phones, including in areas with unreliable connectivity.
+2. **Agriculture officers (future secondary):** officers who may use aggregated, privacy-preserving reports to understand regional disease patterns.
 
-## MVP
-- Installable PWA that works fully offline after first load
-- One crop (paddy) and 5-6 common diseases
-- Camera/photo capture, on-device inference, result with confidence score
-- Odia advisory text for each disease (plus English toggle)
-- Local history of past observations
-- Sync to backend when online
-- Officer login and a basic heatmap/list view
+## Product goal
 
-## Out of Scope (v1)
-- Voice input and speech recognition
-- Multiple crops
-- LLM-generated advice (advisory content is curated only)
-- Pesticide purchase or marketplace features
-- Native mobile apps
-- Weather and market price integrations
-- Payments
+Provide an accessible, Odia-first tool that can screen a paddy-leaf photo on-device without requiring a network connection. Over time, add expert-reviewed advisory content and privacy-preserving reporting workflows. A model result must never be presented as a confirmed diagnosis.
 
-## Success Criteria
-A user should be able to:
-1. Install the PWA and use it with airplane mode on
-2. Photograph a leaf and get a diagnosis with a confidence score in under 3 seconds on a mid-range phone
-3. Read the advisory in Odia
-4. See low-confidence results flagged with a consult-an-officer message instead of a forced answer
-5. Have offline observations appear on the officer dashboard after reconnecting, without duplicates or lost data
-6. (Officer) Log in and see reports aggregated by block/district
+## Current prototype scope
 
-## Quality Targets
-- Report real measured accuracy on field-style photos, not only clean dataset images
-- Model size small enough to cache on first load (target under 15 MB)
+Implemented:
+- React/Vite PWA shell, manifest, icons and service worker.
+- Odia and English interface toggle.
+- Online/offline status indicator.
+- Image file selection and preview.
+- On-device six-class ONNX inference through ONNX Runtime Web/WASM.
+- Preliminary result, model confidence score and screening disclaimer.
+- Offline operation after the app, runtime and model have been cached.
 
-## Risks
-- Real-field accuracy is lower than clean-dataset accuracy: mitigate with confidence thresholds and honest reporting
-- Dataset licence must be verified before shipping
-- Wrong advice can cause harm: advisory content must be reviewed by a domain expert before release
+Not yet implemented:
+- Independently field-validated diagnosis or calibrated confidence.
+- Validated low-confidence abstention threshold.
+- Expert-reviewed disease-specific advisory.
+- Persistent observation history.
+- Background synchronization or conflict resolution.
+- Officer authentication, dashboard or heatmap.
+
+## Model classes
+
+The current classifier predicts one of six classes:
+
+1. Bacterial Leaf Blight (`bacterial_leaf_blight`)
+2. Brown Spot (`brown_spot`)
+3. Leaf Blast (`leaf_blast`)
+4. Rice Tungro (`tungro`)
+5. Sheath Blight (`sheath_blight`)
+6. Healthy (`healthy`)
+
+The class order is part of the model/client contract and must not be changed without updating and testing all dependent artifacts.
+
+## Functional requirements
+
+### Diagnosis
+- The user can select a leaf image from the device.
+- The app preprocesses the image locally and invokes the local ONNX model.
+- The result displays the predicted class and a clearly named model confidence score.
+- The result includes a disclaimer that it is preliminary screening, not confirmed diagnosis.
+- Diagnosis must not require a network request.
+
+### Language and accessibility
+- Odia is the default language.
+- The user can switch between Odia and English.
+- Labels, status, errors and result text should be localized.
+- Controls must have accessible labels and visible loading/error states.
+
+### Offline behaviour
+- After successful first load/cache population, the app shell, runtime and model should remain available offline.
+- A fresh page reload while offline must continue to support inference.
+- If required assets are unavailable, the app must explain the failure and provide a retry path where possible.
+
+## Safety and quality requirements
+
+- Treat softmax output as a model score, not a calibrated probability.
+- Do not claim field diagnostic accuracy until an independent field-image evaluation is complete.
+- Establish a validated abstention policy before showing confident disease recommendations.
+- Do not provide pesticide or treatment instructions without expert-reviewed advisory content.
+- Verify dataset licensing and provenance before distributing model artifacts.
+- Report overall and per-class metrics; report field-style performance separately.
+- Measure model download size, load time and inference latency on representative low-end devices.
+
+## Future scope
+
+- Curated Odia/English advisory entries reviewed by an agricultural domain expert.
+- Local observation history and export/deletion controls.
+- Optional, consent-based, privacy-preserving synchronization.
+- Officer-facing regional summaries with strict access control and data minimization.
+
+## Out of scope for the current prototype
+
+- LLM-generated agricultural advice.
+- Pesticide marketplace or purchasing.
+- Multiple crops.
+- Payments.
+- Weather and market-price integrations.
+- Native mobile applications.
+
+## Success criteria
+
+The prototype milestone is successful when:
+1. A user can load the PWA and run the classifier after switching the browser offline and reloading.
+2. The app displays a localized result and the screening disclaimer.
+3. Automated tests, typecheck and production build pass.
+
+Release-level success additionally requires independent field validation, expert-reviewed advisory, measured performance on low-end Android devices, privacy review and operational testing of any future backend/sync features.

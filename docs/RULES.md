@@ -1,49 +1,81 @@
 # Development Rules
 
 ## General
-- Use TypeScript everywhere (client and server).
-- Reuse existing components and services; do not duplicate logic.
-- Keep functions small and single-purpose.
-- Do not modify unrelated files in a given task.
 
-## Before Coding
-- Read PRD.md and ARCHITECTURE.md before starting a feature.
-- Inspect existing implementation for similar functionality first.
-- For large changes, write a short plan before touching code.
+- Use TypeScript for client code and follow the existing repository conventions.
+- Inspect the current implementation before adding or replacing functionality.
+- Keep changes focused; do not modify unrelated files.
+- For broad changes, write a short plan and identify affected files before editing.
+- Update documentation when implementation, commands, model contracts or project status changes.
 
-## Offline-First
-- The diagnosis path must never depend on the network.
-- Every feature must define its offline behaviour before it is built.
-- Sync is idempotent and resumable; failures retry with backoff and never block the UI.
+## Documentation accuracy
 
-## Model and Advisory Safety
-- Show confidence with every result; below the threshold, show the low-confidence state, never a forced answer.
-- Advisory content is curated JSON reviewed by a domain expert; never generate advice at runtime.
-- Report model accuracy honestly, including on field-style photos.
-- Model files are immutable and versioned; never overwrite a released model.
-- Verify the dataset licence before training or shipping.
+- Clearly distinguish implemented, manually verified, tested and planned capabilities.
+- Do not describe roadmap items as working features.
+- Do not claim field accuracy based only on a clean dataset validation/test split.
+- Record model/runtime versions, asset paths, checksums and class order when they change.
+- Preserve user changes in unrelated documentation or source files unless the task explicitly includes them.
+
+## Offline-first behaviour
+
+- The diagnosis path must not depend on network access.
+- Required app, model and runtime assets must be available locally after cache population.
+- Test offline operation after a fresh page reload, not only in an already-open tab.
+- Treat app-shell and model cache versioning deliberately.
+- Any future online-only feature must communicate its connectivity requirement and must not block local diagnosis.
+
+## Model and preprocessing safety
+
+- Keep training and browser preprocessing contracts aligned.
+- Validate tensor dimensions, type and finite values before inference.
+- Validate model output names, type, shape and finite values.
+- Keep the six-class ordering synchronized across training config, export, client and tests.
+- Do not overwrite a released model in place; version model assets and record checksums.
+- Compare browser preprocessing numerically with the training pipeline before claiming parity.
+- Treat softmax output as a model score unless calibration has been demonstrated.
+- Do not select an abstention threshold without evaluation on representative data.
+- Verify dataset licence and provenance before redistribution.
+
+## Agricultural safety
+
+- Display the preliminary-screening disclaimer with results.
+- Do not present a model prediction as a confirmed diagnosis.
+- Do not provide unreviewed pesticide or treatment instructions.
+- Advisory content must be curated and reviewed by a qualified agricultural expert.
+- Report field-style evaluation separately and honestly.
 
 ## UI
-- Follow DESIGN.md: large touch targets, Odia first, high contrast.
-- Every async view needs loading, empty, and error states.
-- Never rely on color alone to convey state.
 
-## Privacy and Security
-- Farmers are anonymous: store a random device id, no names, phone numbers, or precise GPS (block/district level only).
-- Never expose secrets client-side.
-- Validate all input server-side.
-- Verify officer authorization server-side on every protected route.
-- Strip image metadata (EXIF) before upload.
+- Odia is the default language; maintain the English alternative.
+- Localize all user-visible labels, errors and status messages.
+- Every asynchronous interaction needs loading and error feedback.
+- Avoid color-only status communication.
+- Maintain accessible labels, focus behaviour and touch targets.
+
+## Privacy and security
+
+- Collect the minimum data needed for a stated purpose.
+- Do not collect precise GPS, names or phone numbers by default.
+- Obtain informed consent before any future upload or synchronization.
+- Strip image metadata such as EXIF before any future image upload.
+- Never expose secrets in client code.
+- Validate all server-side input and authorize every protected route.
+- Define retention and deletion behaviour before adding remote reporting.
 
 ## Testing
-- Test the sync logic and the evaluation gate first; they must be provably correct.
-- Run tests after every implementation step and fix failures before moving on.
-- Frontend: Vitest + React Testing Library + fake-indexeddb. Backend: Jest + Supertest + mongodb-memory-server.
-- Every new route, service function, or component ships with a test in the same PR.
-- No test hits a live external service; mock network calls.
-- CI runs all suites on every push and pull request; a red suite blocks merge to `main`.
-- CI fails if model accuracy on the held-out set drops below the threshold in `ml/eval/`.
+
+- Add or update tests with each feature.
+- Do not make unit tests depend on live external services.
+- Run client tests, typecheck and production build after client changes.
+- Run the ML test suite after changes to training, evaluation or model code.
+- Test service-worker cache behaviour and offline reloads.
+- Keep test results distinct from field validation evidence.
+- CI should run the available automated suites on pushes and pull requests; verify the actual workflow before claiming CI coverage.
 
 ## Git
-- Small, focused commits.
-- Descriptive commit messages tied to a task ID (see TASKS.md).
+
+- Use small, focused commits with descriptive messages.
+- Stage only files relevant to the task.
+- Inspect `git diff --cached` before committing.
+- Never include unrelated user modifications in a commit.
+- Do not push unless explicitly requested.

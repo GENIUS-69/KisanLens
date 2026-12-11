@@ -1,49 +1,69 @@
 # Design System
 
-## Style
-Simple, high-contrast, and forgiving. Built for outdoor use in bright sunlight, one-handed, by users who may have low digital literacy. Light theme by default (readable in sunlight); optional dark mode later.
+## Design goals
 
-## Typography
-- Noto Sans Oriya (Odia text), Inter (English and numbers)
-- Minimum body size 16px, key results 20px+
-- Verify Odia conjuncts render correctly on low-end Android
+KisanLens is intended for outdoor use, often on basic Android phones and with unreliable connectivity. The interface should be readable in bright light, usable one-handed and understandable to people with varied digital literacy.
 
-## Colors
-- Primary: #15803D (green)
-- Background: #FFFFFF
-- Surface: #F1F5F1
-- Text: #0F172A
-- Muted: #475569
-- High confidence: #15803D
-- Low confidence: #B45309
-- Alert / disease detected: #B91C1C
-- Offline indicator: #475569
+## Current interface
 
-## Buttons
-- Primary: large, filled, minimum 48px tall (thumb friendly)
-- Secondary: outline
-- Destructive: red, used only for deleting local data, always with confirmation
+The current prototype includes:
+- Odia-first welcome screen with English toggle.
+- Online/offline status indicator.
+- Image file picker with mobile camera capture hint and desktop file-selection fallback.
+- Selected-image preview.
+- Analyze action and progress state.
+- Local inference result with disease label and model confidence score.
+- Preliminary-screening disclaimer.
+- Localized validation and inference error messages.
 
-## Cards
-- Border radius: 12px
-- 1px border, no heavy shadows
+The current interface is a functional prototype, not the complete product screen set. It does not yet include history, advisory cards, low-confidence guidance, sync state or an officer dashboard.
 
-## Core Screens
-1. **Capture**: full-screen camera with a framing guide; one big capture button
-2. **Result**: disease name (Odia first), confidence meter, advisory text, "save" action
-3. **Low confidence**: amber state, "not sure, consult your agriculture officer", retake tips
-4. **History**: list of saved observations with a sync status icon
-5. **Officer dashboard**: heatmap by block/district, filter by disease and date, report list
+## Language
 
-## Status Indicators
-- Offline / online badge always visible
-- Sync state per observation: pending, synced, failed (icon plus text, never color alone)
+- Default language: Odia.
+- Alternate language: English.
+- All user-facing diagnosis labels and operational messages should be translated.
+- Use correct Odia glyph shaping and verify rendering on low-end Android devices.
+- Disease IDs remain stable machine-readable English identifiers; translate only their display labels.
 
-## UX Requirements
-- Fully usable offline; clear message when a feature needs a connection
-- Loading states: model loading on first run (show progress), inference in progress
-- Empty states: no observations yet, no reports in this region
-- Error states: camera permission denied, model failed to load, sync failed (with retry)
-- Odia by default with an English toggle; icons accompany all key actions
-- Accessible: large touch targets, labels, sufficient contrast, screen-reader friendly
-- Responsive from 360px phones up to desktop (officer dashboard)
+## Visual principles
+
+- High contrast and uncluttered layout.
+- Large touch targets (minimum target 48 × 48 CSS pixels where practical).
+- Body text should generally be at least 16 px.
+- Key result text should be prominent without overstating certainty.
+- Use clear labels and text in addition to color for status.
+- Keep layouts responsive from narrow phones to desktop.
+
+## Status and feedback
+
+- Online/offline status must include text and must not rely on color alone.
+- Show a visible progress state while preprocessing/inference runs.
+- Disable duplicate analyze actions while a request is running.
+- Show a clear, localized error if image decoding, preprocessing or model inference fails.
+- Do not expose raw runtime stack traces to farmers.
+- Keep the screening disclaimer visible with every result.
+
+## Result presentation and safety
+
+- Label the percentage as **Model confidence score** (localized in Odia), not simply a probability or diagnostic certainty.
+- Explain that the output is preliminary screening, not a confirmed diagnosis.
+- Do not invent a low-confidence threshold. Add an abstention state only after selecting and validating a threshold on representative evaluation data.
+- Future advisory content must be clearly separated from the model prediction and reviewed by an agricultural expert.
+
+## Accessibility
+
+- Associate file-picker labels with the input.
+- Provide accessible names for language and action buttons.
+- Announce status, loading and result changes using appropriate live regions.
+- Ensure keyboard focus is visible.
+- Verify contrast and touch target sizes.
+- Test Odia screen-reader output where supported.
+
+## Planned screens
+
+1. **Capture/select:** image capture or file selection, framing guidance and retry.
+2. **Result:** disease class, model score, screening disclaimer and (future) reviewed advisory.
+3. **Uncertain result:** validated abstention message and retake/consult guidance.
+4. **History (future):** saved observations with clear local/sync status.
+5. **Officer dashboard (future):** regional summaries with filters and privacy safeguards.
