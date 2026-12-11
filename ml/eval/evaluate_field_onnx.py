@@ -17,7 +17,6 @@ from sklearn.metrics import (
     precision_recall_fscore_support,
 )
 
-from torchvision import transforms
 
 from ml.eval.thresholds import evaluate_thresholds
 
@@ -105,6 +104,8 @@ def load_manifest(path, classes):
 
 
 def main():
+    from torchvision import transforms
+
     parser = argparse.ArgumentParser(
         description="Evaluate ONNX model on independent field images."
     )
