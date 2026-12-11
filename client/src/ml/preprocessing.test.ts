@@ -1,9 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  CROP_SIZE,
-  getResizeDimensions,
-  rgbaToTensor,
-} from './preprocessing';
+import { CROP_SIZE, getResizeDimensions, rgbaToTensor } from './preprocessing';
 
 describe('image preprocessing', () => {
   it('resizes portrait images while preserving aspect ratio', () => {
@@ -28,16 +24,16 @@ describe('image preprocessing', () => {
   });
 
   it('rejects invalid image dimensions', () => {
-    expect(() => getResizeDimensions(0, 100))
-      .toThrow('Image dimensions must be positive integers.');
-    expect(() => getResizeDimensions(100, -1))
-      .toThrow('Image dimensions must be positive integers.');
+    expect(() => getResizeDimensions(0, 100)).toThrow(
+      'Image dimensions must be positive integers.',
+    );
+    expect(() => getResizeDimensions(100, -1)).toThrow(
+      'Image dimensions must be positive integers.',
+    );
   });
 
   it('converts RGBA pixels into normalized RGB NCHW data', () => {
-    const pixels = new Uint8ClampedArray(
-      CROP_SIZE * CROP_SIZE * 4,
-    );
+    const pixels = new Uint8ClampedArray(CROP_SIZE * CROP_SIZE * 4);
 
     for (let index = 0; index < CROP_SIZE * CROP_SIZE; index += 1) {
       pixels[index * 4] = 255;
@@ -51,18 +47,13 @@ describe('image preprocessing', () => {
 
     expect(tensor).toHaveLength(3 * planeSize);
     expect(tensor[0]).toBeCloseTo((1 - 0.485) / 0.229, 5);
-    expect(tensor[planeSize]).toBeCloseTo(
-      (128 / 255 - 0.456) / 0.224,
-      5,
-    );
-    expect(tensor[planeSize * 2]).toBeCloseTo(
-      (0 - 0.406) / 0.225,
-      5,
-    );
+    expect(tensor[planeSize]).toBeCloseTo((128 / 255 - 0.456) / 0.224, 5);
+    expect(tensor[planeSize * 2]).toBeCloseTo((0 - 0.406) / 0.225, 5);
   });
 
   it('rejects RGBA data with an incorrect size', () => {
-    expect(() => rgbaToTensor(new Uint8ClampedArray(16)))
-      .toThrow('Invalid RGBA image data');
+    expect(() => rgbaToTensor(new Uint8ClampedArray(16))).toThrow(
+      'Invalid RGBA image data',
+    );
   });
 });

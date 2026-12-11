@@ -46,7 +46,6 @@ describe('KisanLens Edge App', () => {
     ).toBeInTheDocument();
   });
 
-
   it('switches from Odia to English when clicked', () => {
     render(<App />);
 

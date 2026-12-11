@@ -15,8 +15,8 @@
     "test": "npm run test:client && npm run test:server",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
-    "format": "prettier --write client server .github/workflows eslint.config.mjs .prettierrc.json package.json README.md",
-    "format:check": "prettier --check client server .github/workflows eslint.config.mjs .prettierrc.json package.json README.md"
+    "format": "prettier --write client server .github/workflows eslint.config.mjs .prettierrc.json package.json",
+    "format:check": "prettier --check client server .github/workflows eslint.config.mjs .prettierrc.json package.json"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",

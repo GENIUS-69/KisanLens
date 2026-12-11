@@ -9,7 +9,7 @@ This roadmap reflects the implementation status known on 2026-12-11. A checked i
 - [x] Configure client Vitest and React Testing Library.
 - [x] Configure server test tooling.
 - [ ] Verify GitHub Actions workflow runs all relevant suites on push and pull request.
-- [ ] Verify `.env.example` and environment-variable documentation.
+- [x] Verify `server/.env.example` and environment-variable documentation.
 - [x] Initialize Git repository and main branch.
 
 ## Phase 2: Model and evaluation

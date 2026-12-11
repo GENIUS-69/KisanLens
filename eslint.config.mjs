@@ -9,12 +9,15 @@ export default tseslint.config(
   {
     ignores: [
       '**/node_modules/**',
+      '**/.venv/**',
+      '**/venv/**',
       '**/dist/**',
       '**/coverage/**',
       '**/build/**',
       '**/.vite/**',
       '**/.tmp/**',
       '**/.runtime/**',
+      'client/public/ort/**',
       '.github/modernize/**',
       '**/*.config.js',
       '**/*.config.mjs',
@@ -38,6 +41,15 @@ export default tseslint.config(
         'warn',
         { allowConstantExport: true },
       ],
+    },
+  },
+  {
+    files: ['client/public/sw.js'],
+    languageOptions: {
+      globals: {
+        ...globals.browser,
+        ...globals.serviceworker,
+      },
     },
   },
   {

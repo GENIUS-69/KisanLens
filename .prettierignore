@@ -13,4 +13,7 @@ package-lock.json
 *.h5
 .venv/
 venv/
+
+# Third-party browser runtime assets
+client/public/ort/
 __pycache__/

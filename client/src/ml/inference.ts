@@ -24,9 +24,7 @@ export interface Prediction {
   probabilities: number[];
 }
 
-type Session = Awaited<
-  ReturnType<typeof ort.InferenceSession.create>
->;
+type Session = Awaited<ReturnType<typeof ort.InferenceSession.create>>;
 
 let sessionPromise: Promise<Session> | null = null;
 
@@ -63,10 +61,7 @@ function softmax(logits: Float32Array): number[] {
   }
 
   const maximum = Math.max(...logits);
-  const exponentials = Array.from(
-    logits,
-    (value) => Math.exp(value - maximum),
-  );
+  const exponentials = Array.from(logits, (value) => Math.exp(value - maximum));
   const total = exponentials.reduce((sum, value) => sum + value, 0);
 
   if (!Number.isFinite(total) || total <= 0) {
@@ -76,9 +71,7 @@ function softmax(logits: Float32Array): number[] {
   return exponentials.map((value) => value / total);
 }
 
-export async function predict(
-  inputData: Float32Array,
-): Promise<Prediction> {
+export async function predict(inputData: Float32Array): Promise<Prediction> {
   const expectedLength = 3 * INPUT_SIZE * INPUT_SIZE;
 
   if (inputData.length !== expectedLength) {
@@ -103,11 +96,12 @@ export async function predict(
     throw new Error(`Model output "${OUTPUT_NAME}" was not found.`);
   }
 
-  const inputTensor = new ort.Tensor(
-    'float32',
-    inputData,
-    [1, 3, INPUT_SIZE, INPUT_SIZE],
-  );
+  const inputTensor = new ort.Tensor('float32', inputData, [
+    1,
+    3,
+    INPUT_SIZE,
+    INPUT_SIZE,
+  ]);
 
   const results = await session.run({
     [INPUT_NAME]: inputTensor,

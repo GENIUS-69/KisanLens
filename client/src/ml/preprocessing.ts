@@ -38,9 +38,7 @@ export function getResizeDimensions(
   };
 }
 
-export function rgbaToTensor(
-  pixels: Uint8ClampedArray,
-): Float32Array {
+export function rgbaToTensor(pixels: Uint8ClampedArray): Float32Array {
   const expectedPixels = CROP_SIZE * CROP_SIZE;
 
   if (pixels.length !== expectedPixels * BYTES_PER_PIXEL) {
@@ -49,9 +47,7 @@ export function rgbaToTensor(
     );
   }
 
-  const tensor = new Float32Array(
-    CHANNELS * expectedPixels,
-  );
+  const tensor = new Float32Array(CHANNELS * expectedPixels);
 
   for (let pixel = 0; pixel < expectedPixels; pixel += 1) {
     const sourceOffset = pixel * BYTES_PER_PIXEL;
@@ -67,9 +63,7 @@ export function rgbaToTensor(
   return tensor;
 }
 
-export async function preprocessImage(
-  file: Blob,
-): Promise<Float32Array> {
+export async function preprocessImage(file: Blob): Promise<Float32Array> {
   if (typeof createImageBitmap !== 'function') {
     throw new Error('This browser does not support image decoding.');
   }
@@ -77,10 +71,7 @@ export async function preprocessImage(
   const bitmap = await createImageBitmap(file);
 
   try {
-    const resized = getResizeDimensions(
-      bitmap.width,
-      bitmap.height,
-    );
+    const resized = getResizeDimensions(bitmap.width, bitmap.height);
 
     const canvas = document.createElement('canvas');
     canvas.width = resized.width;
@@ -94,20 +85,10 @@ export async function preprocessImage(
 
     context.imageSmoothingEnabled = true;
     context.imageSmoothingQuality = 'high';
-    context.drawImage(
-      bitmap,
-      0,
-      0,
-      resized.width,
-      resized.height,
-    );
+    context.drawImage(bitmap, 0, 0, resized.width, resized.height);
 
-    const cropLeft = Math.floor(
-      (resized.width - CROP_SIZE) / 2,
-    );
-    const cropTop = Math.floor(
-      (resized.height - CROP_SIZE) / 2,
-    );
+    const cropLeft = Math.floor((resized.width - CROP_SIZE) / 2);
+    const cropTop = Math.floor((resized.height - CROP_SIZE) / 2);
 
     const cropped = context.getImageData(
       cropLeft,

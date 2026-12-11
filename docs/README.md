@@ -21,25 +21,47 @@ Farmers in rural Odisha often have weak connectivity, and most advisory apps nee
 - Officer dashboard with regional disease heatmap
 
 ## Getting Started
+
+Clone the repository and install dependencies:
+
 ```bash
 git clone <repo-url>
 cd kisanlens-edge
-npm install
+npm ci
+cp server/.env.example server/.env
+```
 
-cp .env.example .env
-# fill in your MongoDB URI, JWT secret, and storage settings
+**Terminal 1 — backend**
 
-cd server && npm run dev
-cd client && npm run dev
+```bash
+cd server
+npm run dev
+```
+
+**Terminal 2 — frontend**
+
+```bash
+cd client
+npm run dev
 ```
 
 ## Testing
+
+Run these commands from the repository root:
+
 ```bash
-cd server && npm test
-cd client && npm test
-cd ml && python eval/run_eval.py   # model accuracy gate
+npm run format:check
+npm run lint
+npm run typecheck --workspace=client
+npm run typecheck --workspace=server
+npm run build --workspace=client
+npm run build --workspace=server
+npm run test --workspace=client
+npm run test --workspace=server
+python -m pytest ml/tests -q
 ```
-Tests and the model quality gate run in CI on every push and pull request (`.github/workflows/test.yml`).
+
+The GitHub Actions workflow at `.github/workflows/ci.yml` runs these validation suites on pushes and pull requests targeting `main`. Its ML job runs unit tests; it does not run the model accuracy evaluation gate.
 
 ## Model Accuracy
 To be filled in with measured results, including a separate figure for field-style photos.

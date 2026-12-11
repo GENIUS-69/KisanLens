@@ -1,4 +1,4 @@
-import { useEffect, useState, type ChangeEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import { preprocessImage } from '../ml/preprocessing';
 import { predict, type Prediction } from '../ml/inference';
@@ -8,8 +8,7 @@ type Language = 'or' | 'en';
 const content = {
   or: {
     greeting: 'ନମସ୍କାର, କୃଷକ ଭାଇ ଓ ଭଉଣୀ',
-    description:
-      'ଆପଣଙ୍କ ଧାନ ଫସଲର ସ୍ୱାସ୍ଥ୍ୟ ଯାଞ୍ଚ କରିବା ପାଇଁ KisanLens କୁ ସ୍ୱାଗତ।',
+    description: 'ଆପଣଙ୍କ ଧାନ ଫସଲର ସ୍ୱାସ୍ଥ୍ୟ ଯାଞ୍ଚ କରିବା ପାଇଁ KisanLens କୁ ସ୍ୱାଗତ।',
     ready: 'ଆପ୍ ପ୍ରସ୍ତୁତ',
     online: 'ଇଣ୍ଟରନେଟ୍ ସଂଯୋଗ ଅଛି',
     offline: 'ଅଫଲାଇନ୍ — ଇଣ୍ଟରନେଟ୍ ସଂଯୋଗ ନାହିଁ',
@@ -43,7 +42,8 @@ const content = {
     offline: 'Offline — no internet connection',
     language: 'ଓଡ଼ିଆ',
     upload: 'Choose a paddy leaf photo',
-    imageHelp: 'Choose a clear photo showing the leaf and any visible symptoms.',
+    imageHelp:
+      'Choose a clear photo showing the leaf and any visible symptoms.',
     analyze: 'Analyze image',
     analyzing: 'Analyzing…',
     changeImage: 'Choose another image',
@@ -68,6 +68,7 @@ function App() {
   const [language, setLanguage] = useState<Language>('or');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const previewUrlRef = useRef<string | null>(null);
   const [prediction, setPrediction] = useState<Prediction | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -76,30 +77,36 @@ function App() {
   const text = content[language];
 
   useEffect(() => {
-    if (!selectedFile) {
-      setPreviewUrl(null);
-      return;
-    }
+    return () => {
+      if (previewUrlRef.current) {
+        URL.revokeObjectURL(previewUrlRef.current);
+      }
+    };
+  }, []);
 
-    const url = URL.createObjectURL(selectedFile);
-    setPreviewUrl(url);
-
-    return () => URL.revokeObjectURL(url);
-  }, [selectedFile]);
-
-  function handleFileChange(
-    event: ChangeEvent<HTMLInputElement>,
-  ) {
+  function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
     const file = event.currentTarget.files?.[0] ?? null;
 
     setPrediction(null);
     setError(null);
+
+    if (previewUrlRef.current) {
+      URL.revokeObjectURL(previewUrlRef.current);
+      previewUrlRef.current = null;
+    }
+    setPreviewUrl(null);
 
     if (file && !file.type.startsWith('image/')) {
       setSelectedFile(null);
       setError(text.invalidFile);
       event.currentTarget.value = '';
       return;
+    }
+
+    if (file) {
+      const url = URL.createObjectURL(file);
+      previewUrlRef.current = url;
+      setPreviewUrl(url);
     }
 
     setSelectedFile(file);
@@ -152,10 +159,7 @@ function App() {
           {text.greeting}
         </h1>
 
-        <p
-          lang={language}
-          className="mt-4 text-lg leading-loose text-muted"
-        >
+        <p lang={language} className="mt-4 text-lg leading-loose text-muted">
           {text.description}
         </p>
 
@@ -174,9 +178,7 @@ function App() {
             }`}
             aria-hidden="true"
           />
-          <span lang={language}>
-            {isOnline ? text.online : text.offline}
-          </span>
+          <span lang={language}>{isOnline ? text.online : text.offline}</span>
         </div>
 
         <div className="kisan-status mx-auto mt-3 w-fit bg-green-50 text-confidence-high">
@@ -205,10 +207,14 @@ function App() {
             className="mt-4 block w-full text-sm text-text file:mr-3 file:rounded-lg file:border-0 file:bg-green-50 file:px-4 file:py-2 file:font-semibold file:text-primary"
           />
 
-          {previewUrl && (
+          {selectedFile && previewUrl && (
             <img
               src={previewUrl}
-              alt={language === 'or' ? 'ବଛାଯାଇଥିବା ଧାନ ପତ୍ରର ଫଟୋ' : 'Selected paddy leaf'}
+              alt={
+                language === 'or'
+                  ? 'ବଛାଯାଇଥିବା ଧାନ ପତ୍ରର ଫଟୋ'
+                  : 'Selected paddy leaf'
+              }
               className="mx-auto mt-5 max-h-64 w-full rounded-xl object-contain"
             />
           )}
@@ -241,13 +247,22 @@ function App() {
           )}
 
           {isAnalyzing && (
-            <p role="status" aria-live="polite" lang={language} className="mt-4 text-sm text-muted">
+            <p
+              role="status"
+              aria-live="polite"
+              lang={language}
+              className="mt-4 text-sm text-muted"
+            >
               {text.analyzing}
             </p>
           )}
 
           {error && (
-            <p role="alert" lang={language} className="mt-4 text-sm text-red-700">
+            <p
+              role="alert"
+              lang={language}
+              className="mt-4 text-sm text-red-700"
+            >
               {error}
             </p>
           )}
@@ -261,7 +276,10 @@ function App() {
                 {text.result}
               </h2>
 
-              <p lang={language} className="mt-3 text-lg font-semibold text-primary">
+              <p
+                lang={language}
+                className="mt-3 text-lg font-semibold text-primary"
+              >
                 {text.diseases[prediction.className]}
               </p>
 
@@ -269,7 +287,10 @@ function App() {
                 {text.confidence}: {(prediction.confidence * 100).toFixed(1)}%
               </p>
 
-              <p lang={language} className="mt-4 text-xs leading-relaxed text-muted">
+              <p
+                lang={language}
+                className="mt-4 text-xs leading-relaxed text-muted"
+              >
                 {text.disclaimer}
               </p>
             </section>

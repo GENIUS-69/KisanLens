@@ -3,19 +3,61 @@ import { resolve } from 'node:path';
 import * as vm from 'node:vm';
 import { describe, expect, it, vi } from 'vitest';
 
+type MockResponse = {
+  url?: string;
+  cached?: boolean;
+  ok?: boolean;
+  isError?: boolean;
+  clone?: () => MockResponse;
+};
+
+type CacheRequest = string | { url: string };
+
+type MockCache = {
+  addAll: (urls: string[]) => Promise<void>;
+  match: (request: CacheRequest) => Promise<MockResponse | undefined>;
+  put: (request: CacheRequest, response: MockResponse) => Promise<void>;
+};
+
+type InstallEvent = {
+  waitUntil: (promise: Promise<unknown>) => void;
+};
+
+type ActivateEvent = {
+  waitUntil: (promise: Promise<unknown>) => void;
+};
+
+type FetchEvent = {
+  request: {
+    method: string;
+    mode: string;
+    url: string;
+  };
+  respondWith: (promise: Promise<MockResponse | undefined>) => void;
+};
+
+type WorkerEvents = {
+  install: InstallEvent;
+  activate: ActivateEvent;
+  fetch: FetchEvent;
+};
+
 const serviceWorkerSource = readFileSync(
   resolve(process.cwd(), 'public/sw.js'),
   'utf-8',
 );
 
 function createHarness() {
-  const handlers: Record<string, (event: any) => void> = {};
-  const cacheStores = new Map<string, Map<string, any>>();
+  const handlers: {
+    [K in keyof WorkerEvents]?: (event: WorkerEvents[K]) => void;
+  } = {};
+
+  const cacheStores = new Map<string, Map<string, MockResponse>>();
   const addAllCalls: string[][] = [];
 
-  const cacheFor = (name: string) => {
+  const cacheFor = (name: string): MockCache => {
     if (!cacheStores.has(name)) {
-      cacheStores.set(name, new Map());
+      cacheStores.set(name, new Map<string, MockResponse>());
     }
 
     const store = cacheStores.get(name)!;
@@ -25,10 +67,13 @@ function createHarness() {
         addAllCalls.push(urls);
         urls.forEach((url) => store.set(url, { url }));
       },
-      match: async (request: any) =>
+      match: async (request: CacheRequest) =>
         store.get(typeof request === 'string' ? request : request.url),
-      put: async (request: any, response: any) => {
-        store.set(typeof request === 'string' ? request : request.url, response);
+      put: async (request: CacheRequest, response: MockResponse) => {
+        store.set(
+          typeof request === 'string' ? request : request.url,
+          response,
+        );
       },
     };
   };
@@ -37,7 +82,7 @@ function createHarness() {
     open: vi.fn(async (name: string) => cacheFor(name)),
     keys: vi.fn(async () => [...cacheStores.keys()]),
     delete: vi.fn(async (name: string) => cacheStores.delete(name)),
-    match: vi.fn(async (request: any) => {
+    match: vi.fn(async (request: CacheRequest) => {
       for (const name of cacheStores.keys()) {
         const found = await cacheFor(name).match(request);
         if (found) return found;
@@ -46,12 +91,17 @@ function createHarness() {
     }),
   };
 
-  const networkFetch = vi.fn();
+  const networkFetch = vi.fn(async (): Promise<MockResponse> => {
+    throw new Error('Unexpected network request');
+  });
 
   const self = {
     location: { origin: 'https://kisanlens.test' },
-    addEventListener: (name: string, callback: (event: any) => void) => {
-      handlers[name] = callback;
+    addEventListener: <K extends keyof WorkerEvents>(
+      name: K,
+      callback: (event: WorkerEvents[K]) => void,
+    ) => {
+      handlers[name] = callback as never;
     },
     skipWaiting: vi.fn(),
     clients: { claim: vi.fn() },
@@ -62,7 +112,7 @@ function createHarness() {
     caches,
     fetch: networkFetch,
     URL,
-    Response: { error: () => ({ isError: true }) },
+    Response: { error: (): MockResponse => ({ isError: true }) },
   });
 
   return { handlers, caches, cacheStores, addAllCalls, networkFetch, self };
@@ -71,10 +121,10 @@ function createHarness() {
 describe('KisanLens service worker', () => {
   it('pre-caches the app shell during installation', async () => {
     const harness = createHarness();
-    let installPromise: Promise<void> | undefined;
+    let installPromise: Promise<unknown> | undefined;
 
     harness.handlers.install!({
-      waitUntil: (promise: Promise<void>) => {
+      waitUntil: (promise) => {
         installPromise = promise;
       },
     });
@@ -85,7 +135,9 @@ describe('KisanLens service worker', () => {
     expect(harness.addAllCalls[0]).toContain('/');
     expect(harness.addAllCalls[0]).toContain('/manifest.webmanifest');
     expect(harness.addAllCalls[0]).toContain('/ort/ort-wasm-simd-threaded.mjs');
-    expect(harness.addAllCalls[0]).toContain('/ort/ort-wasm-simd-threaded.wasm');
+    expect(harness.addAllCalls[0]).toContain(
+      '/ort/ort-wasm-simd-threaded.wasm',
+    );
     expect(harness.self.skipWaiting).toHaveBeenCalled();
   });
 
@@ -96,10 +148,10 @@ describe('KisanLens service worker', () => {
     harness.cacheStores.set('kisanlens-v2-app', new Map());
     harness.cacheStores.set('kisanlens-v1-model', new Map());
 
-    let activatePromise: Promise<void> | undefined;
+    let activatePromise: Promise<unknown> | undefined;
 
     harness.handlers.activate!({
-      waitUntil: (promise: Promise<void>) => {
+      waitUntil: (promise) => {
         activatePromise = promise;
       },
     });
@@ -115,15 +167,12 @@ describe('KisanLens service worker', () => {
 
   it('serves the cached app shell when navigation fails offline', async () => {
     const harness = createHarness();
-    const cachedShell = { cached: true };
+    const cachedShell: MockResponse = { cached: true };
 
-    harness.cacheStores.set(
-      'kisanlens-v2-app',
-      new Map([['/', cachedShell]]),
-    );
+    harness.cacheStores.set('kisanlens-v2-app', new Map([['/', cachedShell]]));
     harness.networkFetch.mockRejectedValue(new Error('Offline'));
 
-    let responsePromise: Promise<any> | undefined;
+    let responsePromise: Promise<MockResponse | undefined> | undefined;
 
     harness.handlers.fetch!({
       request: {
@@ -131,7 +180,7 @@ describe('KisanLens service worker', () => {
         mode: 'navigate',
         url: 'https://kisanlens.test/',
       },
-      respondWith: (promise: Promise<any>) => {
+      respondWith: (promise) => {
         responsePromise = promise;
       },
     });
@@ -141,11 +190,14 @@ describe('KisanLens service worker', () => {
 
   it('caches the ONNX model after a successful network response', async () => {
     const harness = createHarness();
-    const modelResponse = { ok: true, clone: () => modelResponse };
+    const modelResponse: MockResponse = {
+      ok: true,
+      clone: () => modelResponse,
+    };
 
     harness.networkFetch.mockResolvedValue(modelResponse);
 
-    let responsePromise: Promise<any> | undefined;
+    let responsePromise: Promise<MockResponse | undefined> | undefined;
 
     harness.handlers.fetch!({
       request: {
@@ -153,7 +205,7 @@ describe('KisanLens service worker', () => {
         mode: 'cors',
         url: 'https://kisanlens.test/models/model.onnx',
       },
-      respondWith: (promise: Promise<any>) => {
+      respondWith: (promise) => {
         responsePromise = promise;
       },
     });
@@ -161,24 +213,23 @@ describe('KisanLens service worker', () => {
     await expect(responsePromise).resolves.toBe(modelResponse);
 
     const modelCache = harness.cacheStores.get('kisanlens-v1-model');
-    expect(modelCache?.has('https://kisanlens.test/models/model.onnx')).toBe(true);
+    expect(modelCache?.has('https://kisanlens.test/models/model.onnx')).toBe(
+      true,
+    );
   });
-
 
   it('serves the cached ONNX model when offline', async () => {
     const harness = createHarness();
-    const cachedModel = { cached: true };
+    const cachedModel: MockResponse = { cached: true };
 
     harness.cacheStores.set(
       'kisanlens-v1-model',
-      new Map([
-        ['https://kisanlens.test/models/model.onnx', cachedModel],
-      ]),
+      new Map([['https://kisanlens.test/models/model.onnx', cachedModel]]),
     );
 
     harness.networkFetch.mockRejectedValue(new Error('Offline'));
 
-    let responsePromise: Promise<any> | undefined;
+    let responsePromise: Promise<MockResponse | undefined> | undefined;
 
     harness.handlers.fetch!({
       request: {
@@ -186,7 +237,7 @@ describe('KisanLens service worker', () => {
         mode: 'cors',
         url: 'https://kisanlens.test/models/model.onnx',
       },
-      respondWith: (promise: Promise<any>) => {
+      respondWith: (promise) => {
         responsePromise = promise;
       },
     });
@@ -197,7 +248,6 @@ describe('KisanLens service worker', () => {
 
   it('does not intercept external or non-GET requests', () => {
     const harness = createHarness();
-
     const respondWith = vi.fn();
 
     harness.handlers.fetch!({
