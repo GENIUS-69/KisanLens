@@ -66,6 +66,19 @@ def main():
     )
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--samples-per-class", type=int, default=50)
+    parser.add_argument(
+        "--calibration-method",
+        choices=["minmax", "entropy", "percentile"],
+        default="minmax",
+        help="Activation calibration method.",
+    )
+    parser.add_argument(
+        "--op-types-to-quantize",
+        nargs="+",
+        choices=["Conv", "MatMul", "Gemm"],
+        default=["Conv", "MatMul", "Gemm"],
+        help="ONNX operator types to quantize.",
+    )
     args = parser.parse_args()
 
     if not args.model.is_file():
@@ -113,15 +126,22 @@ def main():
 
     args.output.parent.mkdir(parents=True, exist_ok=True)
 
+    calibration_methods = {
+        "minmax": CalibrationMethod.MinMax,
+        "entropy": CalibrationMethod.Entropy,
+        "percentile": CalibrationMethod.Percentile,
+    }
+
     quantize_static(
         model_input=str(args.model),
         model_output=str(args.output),
         calibration_data_reader=reader,
+        op_types_to_quantize=args.op_types_to_quantize,
         quant_format=QuantFormat.QDQ,
         per_channel=True,
         activation_type=QuantType.QUInt8,
         weight_type=QuantType.QInt8,
-        calibrate_method=CalibrationMethod.MinMax,
+        calibrate_method=calibration_methods[args.calibration_method],
         extra_options={
             "ActivationSymmetric": False,
             "WeightSymmetric": True,

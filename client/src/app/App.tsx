@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import { preprocessImage } from '../ml/preprocessing';
-import { predict, type Prediction } from '../ml/inference';
+import { predict } from '../ml/worker-client';
+import type { Prediction } from '../ml/inference';
 
 type Language = 'or' | 'en';
 

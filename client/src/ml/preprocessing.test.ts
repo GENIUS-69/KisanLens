@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CROP_SIZE, getResizeDimensions, rgbaToTensor } from './preprocessing';
+import { CROP_SIZE, getCropOffset, getResizeDimensions, rgbaToTensor } from './preprocessing';
 
 describe('image preprocessing', () => {
   it('resizes portrait images while preserving aspect ratio', () => {
@@ -55,5 +55,35 @@ describe('image preprocessing', () => {
     expect(() => rgbaToTensor(new Uint8ClampedArray(16))).toThrow(
       'Invalid RGBA image data',
     );
+  });
+});
+
+describe('Python-compatible crop rounding', () => {
+  it('returns zero when the resized dimension equals the crop size', () => {
+    expect(getCropOffset(224)).toBe(0);
+  });
+
+  it('handles an even crop margin', () => {
+    expect(getCropOffset(378)).toBe(77);
+  });
+
+  it('rejects dimensions smaller than the crop size or non-integers', () => {
+    expect(() => getCropOffset(223)).toThrow(
+      'Image dimension must be an integer at least as large as the crop size.',
+    );
+    expect(() => getCropOffset(224.5)).toThrow(
+      'Image dimension must be an integer at least as large as the crop size.',
+    );
+  });
+
+  it('rounds odd crop margins to the nearest even integer', () => {
+    // (379 - 224) / 2 = 77.5 -> 78
+    expect(getCropOffset(379)).toBe(78);
+  });
+
+  it('rounds exact half values to the even integer', () => {
+    // 76.5 -> 76, 77.5 -> 78
+    expect(getCropOffset(377)).toBe(76);
+    expect(getCropOffset(379)).toBe(78);
   });
 });

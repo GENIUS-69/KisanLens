@@ -8,7 +8,7 @@ This roadmap reflects the implementation status known on 2026-12-11. A checked i
 - [x] Configure core TypeScript, Vite, Tailwind and formatting/lint tooling.
 - [x] Configure client Vitest and React Testing Library.
 - [x] Configure server test tooling.
-- [ ] Verify GitHub Actions workflow runs all relevant suites on push and pull request.
+- [x] Verify GitHub Actions workflow runs all relevant suites on push and pull request.
 - [x] Verify `server/.env.example` and environment-variable documentation.
 - [x] Initialize Git repository and main branch.
 
@@ -47,8 +47,9 @@ This roadmap reflects the implementation status known on 2026-12-11. A checked i
 - [x] Add unit tests for inference and preprocessing.
 - [x] Verify online browser inference.
 - [x] Verify offline inference after a fresh page reload.
-- [ ] Move inference into a Web Worker and verify UI responsiveness.
-- [ ] Compare browser Canvas preprocessing numerically with the Python/PIL training transform.
+- [x] Move inference into a Web Worker and add automated worker-client tests.
+- [ ] Verify UI responsiveness in a real browser (not yet benchmarked).
+- [ ] Compare browser Canvas preprocessing numerically with the Python/PIL training transform; crop rounding is corrected, but resampling differences remain.
 - [ ] Define and validate a low-confidence abstention policy; do not use an arbitrary threshold.
 - [ ] Add expert-reviewed Odia/English advisory content.
 - [ ] Evaluate load time and inference latency on low-end Android devices.

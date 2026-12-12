@@ -63,6 +63,24 @@ export function rgbaToTensor(pixels: Uint8ClampedArray): Float32Array {
   return tensor;
 }
 
+function roundToEven(value: number): number {
+  const lower = Math.floor(value);
+  const fraction = value - lower;
+
+  if (fraction < 0.5) return lower;
+  if (fraction > 0.5) return lower + 1;
+
+  return lower % 2 === 0 ? lower : lower + 1;
+}
+
+export function getCropOffset(dimension: number): number {
+  if (!Number.isInteger(dimension) || dimension < CROP_SIZE) {
+    throw new Error('Image dimension must be an integer at least as large as the crop size.');
+  }
+
+  return roundToEven((dimension - CROP_SIZE) / 2);
+}
+
 export async function preprocessImage(file: Blob): Promise<Float32Array> {
   if (typeof createImageBitmap !== 'function') {
     throw new Error('This browser does not support image decoding.');
@@ -87,8 +105,8 @@ export async function preprocessImage(file: Blob): Promise<Float32Array> {
     context.imageSmoothingQuality = 'high';
     context.drawImage(bitmap, 0, 0, resized.width, resized.height);
 
-    const cropLeft = Math.floor((resized.width - CROP_SIZE) / 2);
-    const cropTop = Math.floor((resized.height - CROP_SIZE) / 2);
+    const cropLeft = getCropOffset(resized.width);
+    const cropTop = getCropOffset(resized.height);
 
     const cropped = context.getImageData(
       cropLeft,
