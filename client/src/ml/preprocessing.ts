@@ -75,7 +75,9 @@ function roundToEven(value: number): number {
 
 export function getCropOffset(dimension: number): number {
   if (!Number.isInteger(dimension) || dimension < CROP_SIZE) {
-    throw new Error('Image dimension must be an integer at least as large as the crop size.');
+    throw new Error(
+      'Image dimension must be an integer at least as large as the crop size.',
+    );
   }
 
   return roundToEven((dimension - CROP_SIZE) / 2);

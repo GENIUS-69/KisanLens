@@ -48,7 +48,9 @@ function getWorker(): Worker {
     } else if (response.result) {
       pending.resolve(response.result);
     } else {
-      pending.reject(new Error('The inference worker returned an invalid response.'));
+      pending.reject(
+        new Error('The inference worker returned an invalid response.'),
+      );
     }
   };
 
@@ -78,10 +80,7 @@ export function predict(inputData: Float32Array): Promise<Prediction> {
     pendingRequests.set(id, { resolve, reject });
 
     try {
-      getWorker().postMessage(
-        { id, inputData },
-        [inputData.buffer],
-      );
+      getWorker().postMessage({ id, inputData }, [inputData.buffer]);
     } catch (error) {
       pendingRequests.delete(id);
       reject(

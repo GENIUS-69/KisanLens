@@ -23,9 +23,7 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
     const response: WorkerResponse = {
       id,
       error:
-        error instanceof Error
-          ? error.message
-          : 'Unknown inference error.',
+        error instanceof Error ? error.message : 'Unknown inference error.',
     };
 
     self.postMessage(response);

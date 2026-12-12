@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { CROP_SIZE, getCropOffset, getResizeDimensions, rgbaToTensor } from './preprocessing';
+import {
+  CROP_SIZE,
+  getCropOffset,
+  getResizeDimensions,
+  rgbaToTensor,
+} from './preprocessing';
 
 describe('image preprocessing', () => {
   it('resizes portrait images while preserving aspect ratio', () => {
